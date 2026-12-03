@@ -291,8 +291,10 @@
 
     function updatePinUI() {
       const hasPin = !!getPin();
-      document.getElementById("pinStatus").textContent = hasPin ? "✅ Đã mở khóa bằng PIN" : "🔒 Chưa nhập mã PIN";
-      document.getElementById("pinBox").classList.toggle("open", !hasPin);
+      document.getElementById("pinStatus").textContent = hasPin
+        ? "✅ Đã mở khóa quản trị"
+        : "🔓 Tạo link tự do • Nhập PIN để quản lý";
+      document.getElementById("pinBox").classList.remove("open");
     }
 
     function togglePinBox() {
@@ -358,11 +360,6 @@
 
     async function createLink() {
       const pin = getPin();
-      if (!pin) {
-        setStatus("Vui lòng nhập mã PIN trước.", true);
-        document.getElementById("pinBox").classList.add("open");
-        return;
-      }
       const url = document.getElementById("longUrl").value.trim();
       const slug = toSlug(document.getElementById("slugInput").value);
       if (!url || !slug) {
