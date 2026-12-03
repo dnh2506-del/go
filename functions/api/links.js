@@ -26,8 +26,7 @@ export async function onRequestGet({ request, env }) {
 }
 
 export async function onRequestPost({ request, env }) {
-  const auth = checkAuth(request, env);
-  if (!auth.ok) return json({ error: auth.error }, auth.status);
+  const isAdmin = checkAuth(request, env).ok;
 
   let body;
   try {
@@ -49,12 +48,24 @@ export async function onRequestPost({ request, env }) {
     return json({ error: "Link gốc phải bắt đầu bằng http:// hoặc https://" }, 400);
   }
 
-  await env.DB.prepare(
-    `INSERT INTO links (slug, url) VALUES (?, ?)
-     ON CONFLICT(slug) DO UPDATE SET url = excluded.url`
-  )
-    .bind(slug, url)
-    .run();
+  if (isAdmin) {
+    await env.DB.prepare(
+      `INSERT INTO links (slug, url) VALUES (?, ?)
+       ON CONFLICT(slug) DO UPDATE SET url = excluded.url`
+    )
+      .bind(slug, url)
+      .run();
+  } else {
+    const existing = await env.DB.prepare("SELECT slug FROM links WHERE slug = ?")
+      .bind(slug)
+      .first();
+    if (existing) {
+      return json({ error: `Tên /${slug} đã có người dùng, hãy chọn tên khác!` }, 409);
+    }
+    await env.DB.prepare("INSERT INTO links (slug, url) VALUES (?, ?)")
+      .bind(slug, url)
+      .run();
+  }
 
   return json({ ok: true, slug, url });
 }
